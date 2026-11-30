@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="在手机上记下每天的支出，按日期导出账单。">
+  <title>每日记账</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./ledger.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div class="brand">
+        <img src="./icon-192.png" alt="" width="42" height="42">
+        <h1>每日记账</h1>
+      </div>
+      <button class="button button-outline export-trigger" type="button" id="open-export"><span class="export-icon" aria-hidden="true"></span>导出</button>
+    </header>
+
+    <p class="error banner" id="storage-error" role="alert" hidden></p>
+    <noscript><p class="error banner">请在浏览器中启用 JavaScript 后重试。</p></noscript>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-heading">
+        <h2 id="overview-title">本月支出</h2>
+        <span id="month-badge" class="month-badge"></span>
+      </div>
+      <p class="hero-total" id="month-total">¥0.00</p>
+      <div class="overview-footer">
+        <div class="stat"><span>今日支出</span><strong id="today-total">¥0.00</strong></div>
+        <div class="stat"><span>本月笔数</span><strong id="month-count">0 笔</strong></div>
+      </div>
+    </section>
+
+    <section class="history" aria-labelledby="history-title">
+      <div class="history-heading">
+        <div><h2 id="history-title">消费明细</h2><button type="button" id="current-month" class="text-button" hidden>回到本月</button></div>
+        <div class="month-control" aria-label="切换查看月份">
+          <button type="button" id="prev-month" aria-label="上个月"><span class="chevron left" aria-hidden="true"></span></button>
+          <span id="view-month" aria-live="polite"></span>
+          <button type="button" id="next-month" aria-label="下个月"><span class="chevron right" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div id="history-content"></div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <button class="button button-primary add-trigger" type="button" id="open-add"><span class="plus" aria-hidden="true">＋</span>记一笔</button>
+      </div>
+    </footer>
+  </main>
+
+  <dialog id="entry-dialog" aria-labelledby="entry-heading" class="sheet">
+    <form id="entry-form" class="sheet-inner" novalidate>
+      <header class="sheet-heading">
+        <h2 id="entry-heading">记一笔</h2>
+        <button class="close-button" type="button" data-close="entry-dialog" aria-label="关闭">×</button>
+      </header>
+      <label class="field">
+        <span>金额（元）</span>
+        <span class="amount-field"><span aria-hidden="true">¥</span><input id="entry-amount" type="text" inputmode="decimal" enterkeyhint="next" maxlength="12" placeholder="0.00" required></span>
+      </label>
+      <label class="field">
+        <span>消费内容</span>
+        <input id="entry-title" type="text" enterkeyhint="done" maxlength="120" placeholder="例如 午餐、公交、教材" required>
+      </label>
+      <div class="two-fields">
+        <label class="field"><span>分类</span><select id="entry-category"></select></label>
+        <label class="field"><span>日期</span><input id="entry-day" type="date" min="0001-01-01" max="9999-12-31" required></label>
+      </div>
+      <p id="entry-error" class="error" role="alert" hidden></p>
+      <button type="submit" id="save-entry" class="button button-primary full">保存记录</button>
+      <button type="button" id="delete-entry" class="button button-danger full" hidden>删除这笔记录</button>
+    </form>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-heading" class="sheet">
+    <section class="sheet-inner">
+      <header class="sheet-heading">
+        <div><h2 id="export-heading">导出账单</h2><p class="muted">选择要整理的日期范围</p></div>
+        <button class="close-button" type="button" data-close="export-dialog" aria-label="关闭">×</button>
+      </header>
+      <div class="presets" aria-label="常用日期范围">
+        <button type="button" data-range="today">今天</button>
+        <button type="button" data-range="month">本月</button>
+        <button type="button" data-range="recent">最近 30 天</button>
+      </div>
+      <div class="date-fields">
+        <label class="field"><span>开始日期</span><input id="export-start" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label class="field"><span>结束日期</span><input id="export-end" type="date" min="0001-01-01" max="9999-12-31" required></label>
+      </div>
+      <div class="export-preview" aria-live="polite">
+        <div><span>区间合计</span><strong id="export-total">¥0.00</strong></div>
+        <span id="export-count">0 笔</span>
+      </div>
+      <p id="export-hint" class="muted">CSV 包含日期、消费内容、分类和金额。</p>
+      <p id="export-error" class="error" role="alert" hidden></p>
+      <button type="button" id="export-download" class="button button-primary full">下载 CSV</button>
+      <button type="button" id="export-share" class="button button-outline full" hidden>分享 CSV 文件</button>
+    </section>
+  </dialog>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+</body>
+</html>
